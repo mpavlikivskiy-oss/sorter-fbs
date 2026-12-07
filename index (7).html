@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сортер FBS — сортировка листа подбора Ozon и этикеток</title>
+<meta name="description" content="Сортер берёт ваш лист подбора Ozon, выстраивает SKU в порядок обхода стеллажа и печатает стопку этикеток FBS в правильной последовательности.">
+<style>
+:root{
+  --blue:#1a6dff; --blue-dark:#0f5ae0; --ink:#0f1b2d; --muted:#5b6b7f;
+  --bg-soft:#eef3fa; --card:#ffffff; --line:#e4eaf2; --green:#1fa54d; --red:#e5484d;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:"Inter","PT Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+h2{font-size:34px;line-height:1.2;letter-spacing:-.5px;text-align:center;margin-bottom:14px}
+.sub{text-align:center;color:var(--muted);max-width:640px;margin:0 auto 40px}
+
+/* header */
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:50}
+.nav{display:flex;align-items:center;gap:36px;height:76px}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;text-decoration:none;color:var(--ink)}
+.logo-mark{width:42px;height:42px;border-radius:12px;background:var(--blue);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px}
+.logo-mark i{display:block;width:20px;height:3px;border-radius:2px;background:#fff}
+.logo-mark i:nth-child(2){width:13px}
+.nav-menu{display:flex;gap:28px;margin-left:12px}
+.nav-menu a{text-decoration:none;color:var(--ink);font-size:15px;font-weight:500}
+.nav-menu a:hover{color:var(--blue)}
+.nav .btn{margin-left:auto;white-space:nowrap}
+@media(max-width:900px){.nav-menu{display:none}}
+
+/* buttons */
+.btn{display:inline-block;background:var(--blue);color:#fff;font-weight:700;font-size:17px;padding:15px 34px;border-radius:12px;text-decoration:none;border:none;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--blue-dark)}
+
+/* hero */
+.hero{background:var(--bg-soft);padding:72px 0 64px}
+.hero-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center}
+@media(max-width:960px){.hero-grid{grid-template-columns:1fr}}
+.hero h1{font-size:52px;line-height:1.12;letter-spacing:-1px;margin-bottom:22px}
+.hero h1 .b{color:var(--blue)}
+.hero p.lead{font-size:19px;color:var(--muted);margin-bottom:28px}
+.price{display:flex;align-items:baseline;gap:14px;margin-bottom:26px}
+.price b{font-size:44px;letter-spacing:-1px}
+.price s{color:#9aa7b5;font-size:22px}
+.checks{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px 28px;font-size:15px;color:var(--ink)}
+.checks span{display:inline-flex;align-items:center;gap:8px}
+.checks span::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--blue);background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.6 2.6L12 5.5" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/></svg>');background-size:12px;background-position:center;background-repeat:no-repeat}
+
+/* demo cards */
+.demo{position:relative;min-height:560px}
+.demo-note{margin-top:18px;font-size:15px;color:var(--muted);text-align:center}
+.sheet{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(15,27,45,.12);padding:18px 20px;width:320px}
+.sheet h4{font-size:15px;margin-bottom:10px}
+.sheet table{width:100%;border-collapse:collapse;font-size:14px}
+.sheet th{text-align:left;color:#9aa7b5;font-weight:600;font-size:12px;padding:6px 4px;border-bottom:1px solid var(--line)}
+.sheet td{padding:7px 4px;border-bottom:1px solid #f0f3f8}
+.sheet td.sku{font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.sheet tr.same td{background:#fff7d6}
+.badge{position:absolute;top:-16px;padding:7px 14px;border-radius:10px;color:#fff;font-size:13px;font-weight:700;white-space:nowrap}
+.badge.red{background:var(--red);left:-26px;transform:rotate(-8deg)}
+.badge.green{background:var(--green);right:-22px;transform:rotate(7deg)}
+.sheet-1{left:6%;top:40px;transform:rotate(-5deg)}
+.sheet-2{right:4%;top:16px;transform:rotate(4deg)}
+.demo-arrow{position:absolute;top:150px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--blue)}
+.demo-arrow svg{width:44px;height:16px}
+.demo-arrow.a1{left:calc(6% + 320px);width:calc(88% - 640px);align-items:center}
+.demo-arrow.a2{right:0;top:150px}
+.arrow-line{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--blue);font-size:13px}
+.arrow-line svg{width:38px;height:14px;flex:none}
+.stack{position:absolute;left:50%;transform:translateX(-50%);bottom:0;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(15,27,45,.12);padding:16px 20px;width:300px}
+.stack h4{font-size:15px;margin-bottom:10px}
+.stack .lbl{display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--ink);border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.stack .lbl b{font-size:17px}
+.barcode{height:26px;width:150px;background:repeating-linear-gradient(90deg,#0f1b2d 0 2px,#fff 2px 4px,#0f1b2d 4px 5px,#fff 5px 8px,#0f1b2d 8px 9px,#fff 9px 12px)}
+
+/* sections */
+section{padding:72px 0}
+.sec-soft{background:var(--bg-soft)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+@media(max-width:900px){.cards{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:0 6px 24px rgba(15,27,45,.05)}
+.card .num{width:42px;height:42px;border-radius:12px;background:var(--bg-soft);color:var(--blue);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:14px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p{color:var(--muted);font-size:15px}
+.card .ico{font-size:30px;margin-bottom:12px}
+
+/* before/after */
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media(max-width:900px){.ba{grid-template-columns:1fr}}
+.ba .card h3{display:flex;align-items:center;gap:10px}
+.tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px}
+.tag.bad{background:#fdeaea;color:var(--red)}
+.tag.good{background:#e8f7ee;color:var(--green)}
+.seq{font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;letter-spacing:1px;padding:14px 16px;border-radius:10px;margin:14px 0}
+.seq.bad{background:#fdeaea;color:var(--red)}
+.seq.good{background:#e8f7ee;color:var(--green)}
+
+/* payment */
+.pay-wrap{max-width:560px;margin:0 auto}
+.pay-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:34px;box-shadow:0 12px 40px rgba(15,27,45,.08)}
+.pay-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.pay-head b{font-size:26px}
+.pay-note{color:var(--muted);font-size:15px;margin-bottom:20px}
+
+/* YooKassa form styling */
+.yoomoney-payment-form{max-width:100%;font-family:inherit}
+.yoomoney-payment-form .ym-block-title{font-weight:700;color:var(--ink);font-size:15px;margin:14px 0 8px}
+.yoomoney-payment-form .ym-product-description{color:var(--muted)}
+.yoomoney-payment-form .ym-product-price{font-weight:700;color:var(--ink)}
+.yoomoney-payment-form .ym-input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:13px 14px;font-size:15px;font-family:inherit;outline:none}
+.yoomoney-payment-form .ym-input:focus{border-color:var(--blue)}
+.yoomoney-payment-form .ym-payment-btn-block{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px;justify-content:center}
+.yoomoney-payment-form .ym-btn-pay{flex:1 1 100%;width:100%;max-width:100%;box-sizing:border-box;background:var(--blue)!important;color:#fff!important;border:none;border-radius:12px;font-weight:700;font-size:17px;padding:15px 20px;cursor:pointer;font-family:inherit}
+.yoomoney-payment-form .ym-btn-pay:hover{background:var(--blue-dark)!important}
+.yoomoney-payment-form .ym-logo{display:block;margin:10px auto 0;height:24px;width:auto;flex:none}
+
+/* faq */
+.faq-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin-bottom:12px}
+.faq-item b{display:block;margin-bottom:6px;font-size:17px}
+.faq-item p{color:var(--muted);font-size:15px}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="#">
+      <span class="logo-mark"><i></i><i></i><i></i></span>
+      Сортер FBS
+    </a>
+    <nav class="nav-menu">
+      <a href="#how">Как работает</a>
+      <a href="#before-after">Было / стало</a>
+      <a href="#features">Возможности</a>
+      <a href="#faq">Вопросы</a>
+    </nav>
+    <a class="btn" href="#buy" style="padding:12px 26px;font-size:16px">Купить за 999 ₽</a>
+  </div>
+</header>
+
+<!-- ГЕРОЙ -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Собираете заказы FBS по <span class="b">хаотичному листу?</span> Нет — <span class="b">за минуты</span></h1>
+      <p class="lead">Сортер берёт ваш лист подбора Ozon, выстраивает SKU в порядок обхода стеллажа и печатает стопку этикеток FBS в правильной последовательности. Без сверок «глазами» и перепутанных отправлений.</p>
+      <div class="price"><b>999 ₽</b><s>2 999 ₽</s></div>
+      <a class="btn" href="#buy">Получить программу</a>
+      <div class="checks">
+        <span>Работает офлайн</span>
+        <span>Данные не уходят в интернет</span>
+        <span>Windows / macOS</span>
+      </div>
+    </div>
+
+    <!-- ДЕМО -->
+    <div class="demo">
+      <div class="sheet sheet-1">
+        <span class="badge red">SKU вразнобой</span>
+        <h4>Лист подбора · Ozon</h4>
+        <table>
+          <tr><th>№</th><th>SKU</th><th>КОЛ-ВО</th></tr>
+          <tr><td>1</td><td class="sku">001</td><td>1</td></tr>
+          <tr><td>2</td><td class="sku">003</td><td>1</td></tr>
+          <tr><td>3</td><td class="sku">002</td><td>1</td></tr>
+          <tr><td>4</td><td class="sku">003</td><td>1</td></tr>
+          <tr><td>5</td><td class="sku">002</td><td>1</td></tr>
+          <tr><td>6</td><td class="sku">001</td><td>1</td></tr>
+          <tr><td>7</td><td class="sku">003</td><td>1</td></tr>
+          <tr><td>8</td><td class="sku">001</td><td>1</td></tr>
+        </table>
+      </div>
+
+      <div class="demo-arrow a1">
+        <div class="arrow-line">
+          <svg viewBox="0 0 38 14"><path d="M0 7h32M26 1l8 6-8 6" stroke="#1a6dff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Сортер FBS
+        </div>
+      </div>
+
+      <div class="sheet sheet-2">
+        <span class="badge green">По порядку</span>
+        <h4>Лист подбора · отсортирован</h4>
+        <table>
+          <tr><th>№</th><th>SKU</th><th>КОЛ-ВО</th></tr>
+          <tr class="same"><td>1</td><td class="sku">001</td><td>1</td></tr>
+          <tr class="same"><td>2</td><td class="sku">001</td><td>1</td></tr>
+          <tr class="same"><td>3</td><td class="sku">001</td><td>1</td></tr>
+          <tr><td>4</td><td class="sku">002</td><td>1</td></tr>
+          <tr><td>5</td><td class="sku">002</td><td>1</td></tr>
+          <tr><td>6</td><td class="sku">003</td><td>1</td></tr>
+          <tr><td>7</td><td class="sku">003</td><td>1</td></tr>
+          <tr><td>8</td><td class="sku">003</td><td>1</td></tr>
+        </table>
+      </div>
+
+      <div class="demo-arrow a2">
+        <div class="arrow-line">
+          <svg viewBox="0 0 38 14"><path d="M0 7h32M26 1l8 6-8 6" stroke="#1a6dff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          + этикетки
+        </div>
+      </div>
+
+      <div class="stack">
+        <h4>Стопка этикеток FBS</h4>
+        <div class="lbl"><b>1</b><span class="barcode"></span></div>
+        <div class="lbl"><b>2</b><span class="barcode"></span></div>
+        <div class="lbl"><b>3</b><span class="barcode"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap demo-note">Одинаковые SKU — подряд. Этикетка №1 = строка №1 нового листа.</div>
+</section>
+
+<!-- КАК РАБОТАЕТ -->
+<section id="how" class="sec-soft">
+  <div class="wrap">
+    <h2>Как это работает</h2>
+    <p class="sub">Три шага — и лист подбора собран по стеллажу.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="num">1</div>
+        <h3>Скачали лист подбора</h3>
+        <p>Выгружаете лист подбора из Ozon — обычным файлом, как делаете каждый день.</p>
+      </div>
+      <div class="card">
+        <div class="num">2</div>
+        <h3>Загрузили в сортер</h3>
+        <p>Программа группирует одинаковые SKU и выстраивает строки в порядке обхода стеллажа.</p>
+      </div>
+      <div class="card">
+        <div class="num">3</div>
+        <h3>Печатаете и собираете</h3>
+        <p>Получаете новый лист подбора и стопку этикеток FBS в правильной последовательности.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- БЫЛО / СТАЛО -->
+<section id="before-after">
+  <div class="wrap">
+    <h2>Было / стало</h2>
+    <p class="sub">Один и тот же заказ из восьми строк — до и после сортера.</p>
+    <div class="ba">
+      <div class="card">
+        <h3>Было <span class="tag bad">хаос</span></h3>
+        <div class="seq bad">001, 003, 002, 003, 002, 001, 003, 001</div>
+        <p>SKU идут по времени заказов. К полке 001 — три подхода, к 002 — два, к 003 — ещё три. Этикетки идут в том же порядке, клеить приходится не глядя.</p>
+      </div>
+      <div class="card">
+        <h3>Стало <span class="tag good">порядок</span></h3>
+        <div class="seq good">001, 001, 001, 002, 002, 003, 003, 003</div>
+        <p>Каждая полка — один раз. Одинаковые SKU идут подряд, этикетки переставлены под новый лист: этикетка №1 — это строка №1 нового листа.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ВОЗМОЖНОСТИ -->
+<section id="features" class="sec-soft">
+  <div class="wrap">
+    <h2>Возможности</h2>
+    <p class="sub">Всё, что нужно для быстрой сборки FBS.</p>
+    <div class="cards">
+      <div class="card"><div class="ico">🗂</div><h3>Группировка SKU</h3><p>Одинаковые SKU встают подряд — к каждой полке вы подходите один раз.</p></div>
+      <div class="card"><div class="ico">🏷</div><h3>Этикетки в правильном порядке</h3><p>Стопка этикеток FBS переставляется под новый лист подбора.</p></div>
+      <div class="card"><div class="ico">⚡️</div><h3>Работает офлайн</h3><p>Данные не уходят в интернет. Всё считается на вашем компьютере.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ОПЛАТА -->
+<section id="buy">
+  <div class="wrap">
+    <h2>Заберите сортер сегодня</h2>
+    <p class="sub">Разовая оплата. Доступ скачиванию предоставляется сразу после оплаты.</p>
+    <div class="pay-wrap">
+      <div class="pay-card">
+        <div class="pay-head"><b>Сортер FBS</b><b>999 ₽ <s style="color:#9aa7b5;font-size:16px;font-weight:400">2 999 ₽</s></b></div>
+        <p class="pay-note">Одна лицензия. Обновления включены.</p>
+
+        <!-- Платёжная форма ЮKassa -->
+        <link rel="stylesheet" href="https://yookassa.ru/integration/simplepay/css/yookassa_construct_form.css?v=1.38.0">
+        <form class="yoomoney-payment-form" action="https://yookassa.ru/integration/simplepay/payment" method="post" accept-charset="utf-8">
+
+            <div class="ym-products">
+                <div class="ym-block-title ym-products-title">Товары</div>
+                <div class="ym-product">
+                    <div class="ym-product-line">
+                        <span class="ym-product-description"><span class="ym-product-count">1×</span>Программа сортировки</span>
+                        <span class="ym-product-price" data-price="999" data-id="875" data-count="1">999,00&nbsp;₽</span>
+                    </div>
+                    <input disabled="" type="hidden" name="text" value="Программа сортировки">
+                    <input disabled="" type="hidden" name="price" value="999">
+                    <input disabled="" type="hidden" name="quantity" value="1">
+                    <input disabled="" type="hidden" name="paymentSubjectType" value="payment">
+                    <input disabled="" type="hidden" name="paymentMethodType" value="full_prepayment">
+                    <input disabled="" type="hidden" name="tax" value="7">
+                </div>
+            </div>
+            <input value="" type="hidden" name="ym_merchant_receipt">
+
+            <div class="ym-customer-info">
+                <div class="ym-block-title">О покупателе</div>
+                <input class="ym-input" name="email" placeholder="Телефон или Email для чека" type="text">
+            </div>
+
+            <div class="ym-hidden-inputs">
+                <input name="shopSuccessURL" type="hidden" value="https://drive.google.com/file/d/1A-_Hu0PekLbIEIKgsxyGTbzZWCLKW-zl/view?usp=drive_link">
+                <input name="shopFailURL" type="hidden" value="https://mpavlikivskiy-oss.github.io/sorter-fbs/">
+            </div>
+
+            <input name="customerNumber" type="hidden" value="sorter-fbs">
+
+            <div class="ym-payment-btn-block ym-before-line ym-align-space-between">
+                <div class="ym-input-icon-rub ym-display-none">
+                    <input name="sum" placeholder="0.00" class="ym-input ym-sum-input ym-required-input" type="number" step="any" value="999">
+                </div>
+                <button data-text="Оплатить" class="ym-btn-pay ym-result-price"><span class="ym-text-crop">Оплатить</span> <span class="ym-price-output">999,00&nbsp;₽</span></button>
+                <img src="https://yookassa.ru/integration/simplepay/img/iokassa-gray.svg?v=1.38.0" class="ym-logo" width="114" height="27" alt="ЮKassa">
+            </div>
+            <input name="shopId" type="hidden" value="1554966">
+        </form>
+        <script src="https://yookassa.ru/integration/simplepay/js/yookassa_construct_form.js?v=1.38.0"></script>
+        <!-- Конец платёжной формы -->
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ВОПРОСЫ -->
+<section id="faq" class="sec-soft">
+  <div class="wrap">
+    <h2>Вопросы</h2>
+    <p class="sub">Коротко о главном.</p>
+    <div class="faq-item"><b>Как получить программу?</b><p>Доступ скачиванию предоставляется сразу после оплаты.</p></div>
+    <div class="faq-item"><b>Это сервис или программа?</b><p>Программа. Работает офлайн, данные не уходят в интернет.</p></div>
+    <div class="faq-item"><b>Какие листы подбора поддерживаются?</b><p>Листы подбора Ozon в стандартном формате выгрузки.</p></div>
+    <div class="faq-item"><b>Есть ли обновления?</b><p>Да, обновления включены в стоимость лицензии.</p></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">© Сортер FBS. Оплата на защищённой странице ЮKassa.</div>
+</footer>
+
+</body>
+</html>
