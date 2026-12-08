@@ -87,15 +87,6 @@ section{padding:72px 0}
 .card .ico{font-size:30px;margin-bottom:12px}
 
 /* before/after */
-.ba{display:grid;grid-template-columns:1fr 1fr;gap:22px}
-@media(max-width:900px){.ba{grid-template-columns:1fr}}
-.ba .card h3{display:flex;align-items:center;gap:10px}
-.tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px}
-.tag.bad{background:#fdeaea;color:var(--red)}
-.tag.good{background:#e8f7ee;color:var(--green)}
-.seq{font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;letter-spacing:1px;padding:14px 16px;border-radius:10px;margin:14px 0}
-.seq.bad{background:#fdeaea;color:var(--red)}
-.seq.good{background:#e8f7ee;color:var(--green)}
 
 /* payment */
 .pay-wrap{max-width:560px;margin:0 auto}
@@ -124,6 +115,19 @@ section{padding:72px 0}
 /* footer */
 footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:14px;text-align:center}
 </style>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114954381', 'ym');
+
+    ym(114954381, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114954381" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
 </head>
 <body>
 
@@ -135,7 +139,6 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
     </a>
     <nav class="nav-menu">
       <a href="#how">Как работает</a>
-      <a href="#before-after">Было / стало</a>
       <a href="#features">Возможности</a>
       <a href="#faq">Вопросы</a>
     </nav>
@@ -242,27 +245,6 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
   </div>
 </section>
 
-<!-- БЫЛО / СТАЛО -->
-<section id="before-after">
-  <div class="wrap">
-    <h2>Было / стало</h2>
-    <p class="sub">Один и тот же заказ из восьми строк — до и после сортера.</p>
-    <div class="ba">
-      <div class="card">
-        <h3>Было <span class="tag bad">хаос</span></h3>
-        <div class="seq bad">001, 003, 002, 003, 002, 001, 003, 001</div>
-        <p>SKU идут по времени заказов. К полке 001 — три подхода, к 002 — два, к 003 — ещё три. Этикетки идут в том же порядке, клеить приходится не глядя.</p>
-      </div>
-      <div class="card">
-        <h3>Стало <span class="tag good">порядок</span></h3>
-        <div class="seq good">001, 001, 001, 002, 002, 003, 003, 003</div>
-        <p>Каждая полка — один раз. Одинаковые SKU идут подряд, этикетки переставлены под новый лист: этикетка №1 — это строка №1 нового листа.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ВОЗМОЖНОСТИ -->
 <section id="features" class="sec-soft">
   <div class="wrap">
     <h2>Возможности</h2>
